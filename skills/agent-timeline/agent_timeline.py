@@ -22,6 +22,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -304,10 +305,42 @@ def _lead_spans(
     return [(s.ts - t0, s.ts - t0 + s.dur) for s in segs if s.phase in wanted]
 
 
-def build(agent: str, path: Path, session: str | None, detail: bool = True) -> Page:
+def _since_seconds(text: str) -> int:
+    match = re.fullmatch(r"(\d+)(m|h)", text.strip().lower())
+    if not match:
+        raise SystemExit("--since must look like 90m or 2h")
+    return int(match.group(1)) * (60 if match.group(2) == "m" else 3600)
+
+
+def build(
+    agent: str,
+    path: Path,
+    session: str | None,
+    detail: bool = True,
+    since_s: float | None = None,
+) -> Page:
     """The page's data: idle gaps drawn ``IDLE_DISPLAY_S`` wide at most, real times kept per row."""
     tr = read(agent, path, session)
-    segs = sorted(segments(tr), key=lambda s: s.ts)
+    all_segs = sorted(segments(tr), key=lambda s: s.ts)
+    cutoff = max(s.ts + s.dur for s in all_segs) - since_s if since_s is not None and all_segs else None
+    if cutoff is not None:
+        tr = replace(
+            tr,
+            messages={k: m for k, m in tr.messages.items() if m.last_ts >= cutoff},
+            user_events=[e for e in tr.user_events if e.ts >= cutoff],
+            notifications=[n for n in tr.notifications if n.ts >= cutoff],
+        )
+        clipped = []
+        for s in all_segs:
+            end = s.ts + s.dur
+            if end < cutoff:
+                continue
+            start = max(s.ts, cutoff)
+            if end > start:
+                clipped.append(replace(s, ts=start, dur=end - start))
+        segs = clipped
+    else:
+        segs = all_segs
     if not segs:
         raise SystemExit("no timed activity in this transcript")
     t0 = segs[0].ts
@@ -330,6 +363,18 @@ def build(agent: str, path: Path, session: str | None, detail: bool = True) -> P
         )
         shift += s.dur - shown
     subs, sub_skipped = subagents(path, t0, detail) if agent == "claude" else ((), 0)
+    if cutoff is not None and subs:
+        relative_cutoff = cutoff - t0
+        kept_subs = []
+        for sub in subs:
+            kept = tuple(row for row in sub.segs if row.start >= relative_cutoff)
+            if not kept:
+                continue
+            by: dict[str, float] = {}
+            for row in kept:
+                by[row.phase] = by.get(row.phase, 0.0) + row.dur
+            kept_subs.append(replace(sub, segs=kept, by=by))
+        subs = tuple(kept_subs)
     runners = _runners(tr, subs, t0, detail)
     waits = _lead_spans(segs, t0, [pr.Phase.ASYNC_WAIT])
     working = _lead_spans(segs, t0, set(pr.Phase) - set(pr.WAIT_PHASES))
@@ -538,13 +583,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--open", action="store_true")
     ap.add_argument("--json", action="store_true", help="print the numbers (phases, waits, critical path, parallelism) as JSON instead of the page path")
     ap.add_argument("--card", type=Path, metavar="FILE.svg", help="also write a 1200x630 share card (numbers only, no labels)")
+    ap.add_argument("--since", metavar="90m|2h", help="only draw and count the last N minutes or hours")
     a = ap.parse_args(argv)
     if a.transcript:
         agent, path = a.agent or detect(a.transcript), a.transcript
     else:
         agent, path = find_transcript(a.session, a.agent)
     sys.stderr.write(f"agent-timeline: reading {agent} session {path}\n")
-    page = build(agent, path, a.session if agent == "opencode" else None, detail=not a.no_detail)
+    since_s = _since_seconds(a.since) if a.since else None
+    page = build(
+        agent,
+        path,
+        a.session if agent == "opencode" else None,
+        detail=not a.no_detail,
+        since_s=since_s,
+    )
     if page.skipped_lines:
         sys.stderr.write(f"agent-timeline: skipped {page.skipped_lines} unparseable line(s)\n")
     out = _write_page(render_html(page), a.out)

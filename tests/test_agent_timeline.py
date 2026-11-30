@@ -30,6 +30,19 @@ class Timeline(unittest.TestCase):
         self.assertAlmostEqual(total["human wait"], 20 * 60 + 20, delta=1)  # the human read the PR for 20m20s
         self.assertAlmostEqual(total["async wait"], 14 * 60, delta=1)  # the background suite ran 14m
 
+    def test_since_limits_phase_totals_to_the_window(self):
+        def totals(data):
+            out: dict[str, float] = {}
+            for row in data["rows"]:
+                out[row[3]] = out.get(row[3], 0) + row[2]
+            return out
+
+        full = totals(build()[0])
+        recent = totals(build("--since", "10m")[0])
+        self.assertLess(recent.get("human wait", 0), 60)  # the 20m PR read is outside the last 10m
+        self.assertGreater(recent.get("async wait", 0), 0)
+        self.assertLess(recent["async wait"], full["async wait"])
+
     def test_message_text_never_reaches_the_page(self):
         data, html = build()
         label = next(r[6] for r in data["rows"] if r[3] == "human wait")

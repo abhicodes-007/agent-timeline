@@ -94,6 +94,7 @@ class Page:
     crit: agents.CriticalPath
     par: agents.Concurrency
     lead_use: agents.UsageTotals
+    detail: bool
 
 
 def find_transcript(session: str | None, agent: str | None) -> tuple[str, Path]:
@@ -349,6 +350,7 @@ def build(agent: str, path: Path, session: str | None, detail: bool = True) -> P
             _lead_spans(segs, t0, [pr.Phase.IDLE]),
         ),
         lead_use=agents.usage_totals(tr),
+        detail=detail,
     )
 
 
@@ -379,6 +381,7 @@ def page_json(page: Page) -> dict[str, object]:
         "session": page.session,
         "agent": page.agent,
         "t0": page.t0,
+        "detail": page.detail,
         "not_active": [p.value for p in pr.NOT_ACTIVE],
         "subs": [
             {

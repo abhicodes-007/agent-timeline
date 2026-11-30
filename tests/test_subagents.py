@@ -134,6 +134,18 @@ class Json(unittest.TestCase):
 
 
 class Showcase(unittest.TestCase):
+    def test_showcase_subagents_record_a_model(self):
+        data = render(ROOT / "examples" / "showcase" / "5a1c9e02.jsonl")
+        self.assertTrue(data["detail"])
+        self.assertTrue(all(sub["use"]["models"] for sub in data["subs"]))
+
+    def test_no_detail_keeps_model_out_of_the_tooltip(self):
+        with tempfile.TemporaryDirectory() as d:
+            data = render(make_session(Path(d)), "--no-detail")
+        self.assertFalse(data["detail"])
+        template = (SKILL / "template.html").read_text()
+        self.assertIn("DETAIL&&", template)
+
     def test_showcase_session_tells_the_demo_story(self):
         data = render(ROOT / "examples" / "showcase" / "5a1c9e02.jsonl")
         self.assertEqual(len(data["subs"]), 9)

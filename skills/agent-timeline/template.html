@@ -111,7 +111,7 @@ const dayOf=off=>stamp(off).toLocaleDateString([],{month:'short',day:'numeric'})
 const fmt=s=>s>=3600?(s/3600).toFixed(2)+' h':s>=60?(s/60).toFixed(1)+' min':s.toFixed(0)+' s';
 const mk=(p,n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
 document.getElementById('sub').textContent=`${D.agent} session ${D.session}: ${fmt(D.real_span)} wall clock. Hover a block for what was happening; click to pin.`;
-const M=document.getElementById('main'), N=document.getElementById('mini'), LH=22, TOP=6, X0=190, AX=36, SL=16, SUBS=D.subs||[], CR=D.crit, PAR=D.par, BL=CR.blockers, HAS=SUBS.length>0, HASCRIT=wantsCritical(SUBS.length,BL.length), PARTOP=TOP+LANES.length*LH+(HAS?10:0), PARH=HAS?58:0, SUBTOP=PARTOP+PARH+(SUBS.length?14:0), H=SUBTOP+SUBS.length*SL+AX;
+const M=document.getElementById('main'), N=document.getElementById('mini'), LH=22, TOP=6, X0=190, AX=36, SL=16, SUBS=D.subs||[], CR=D.crit, PAR=D.par, BL=CR.blockers, HAS=SUBS.length>0, HASCRIT=wantsCritical(SUBS.length,BL.length), DETAIL=D.detail!==false, PARTOP=TOP+LANES.length*LH+(HAS?10:0), PARH=HAS?58:0, SUBTOP=PARTOP+PARH+(SUBS.length?14:0), H=SUBTOP+SUBS.length*SL+AX;
 const toDisp=off=>{const R=D.rows;let lo=0,hi=R.length-1,k=0;while(lo<=hi){const m=(lo+hi)>>1;if(R[m][5]<=off){k=m;lo=m+1}else hi=m-1}const r=R[k];return r[0]+Math.min(Math.max(off-r[5],0),r[2])*(r[1]/Math.max(r[2],1e-9))};
 M.setAttribute('height',H);
 let v0=0,v1=D.span,W=800;
@@ -156,7 +156,7 @@ function showSub(i,k){const s=SUBS[i],el=document.getElementById('tip');const to
  const seg=k!==undefined?s.segs[+k]:null,bl=blockedOn(i);
  el.innerHTML='<b></b> &middot; <span></span><br><span style="color:var(--fg)"></span>';
  const [b,sp,ln]=[el.querySelector('b'),el.querySelectorAll('span')[0],el.querySelectorAll('span')[1]];
- b.textContent=`subagent ${s.type}${s.desc?': '+s.desc:''}`;sp.textContent=`${fmt(s.end-s.start)} · ${fmtT(s.start,true)} to ${fmtT(s.end,true)}`;
+ b.textContent=`subagent ${s.type}${s.desc?': '+s.desc:''}${DETAIL&&modelOf(s.use)!=='not recorded'?` · ${modelOf(s.use)}`:''}`;sp.textContent=`${fmt(s.end-s.start)} · ${fmtT(s.start,true)} to ${fmtT(s.end,true)}`;
  ln.textContent=seg?`${seg[2]}${seg[3]?' (model time)':''}, ${fmt(seg[1])}${seg[4]?': '+seg[4]:''}`:`Mostly: ${top}`;
  el.appendChild(phaseBar(s.by));
  const u=document.createElement('div');u.textContent=bl>0?`The lead was blocked on it for ${fmt(bl)} (${(100*bl/Math.max(CR.total,1)).toFixed(1)}% of async wait). ${useText(s.use)}`:useText(s.use);el.appendChild(u)}

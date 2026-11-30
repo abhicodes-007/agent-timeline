@@ -30,16 +30,17 @@ class Timeline(unittest.TestCase):
         self.assertAlmostEqual(total["human wait"], 20 * 60 + 20, delta=1)  # the human read the PR for 20m20s
         self.assertAlmostEqual(total["async wait"], 14 * 60, delta=1)  # the background suite ran 14m
 
-    def test_human_wait_carries_context(self):
-        data, _ = build()
+    def test_message_text_never_reaches_the_page(self):
+        data, html = build()
         label = next(r[6] for r in data["rows"] if r[3] == "human wait")
-        self.assertIn("Agent said: The client now retries 5xx", label)
-        self.assertIn("You then: Yes, same for the refunds client", label)
+        self.assertEqual(label, "Waiting for your next prompt")
+        for text in ("The client now retries 5xx", "Yes, same for the refunds client", "Agent said"):
+            self.assertNotIn(text, html)
 
     def test_no_detail_drops_every_label(self):
         data, html = build("--no-detail")
         self.assertTrue(all(r[6] == "" for r in data["rows"]))
-        self.assertNotIn("Agent said", html)
+        self.assertNotIn("payments", html)
 
     def test_thin_blocks_are_hoverable(self):
         _, html = build()
@@ -49,8 +50,25 @@ class Timeline(unittest.TestCase):
 class Readme(unittest.TestCase):
     def test_local_images_exist(self):
         text = (ROOT / "README.md").read_text()
-        for path in re.findall(r'src="https://rivusglobal\.github\.io/agent-timeline/(assets/[^"]+)"', text):
-            self.assertTrue((ROOT / "docs" / path).is_file(), path)
+        paths = re.findall(r'(?:src|srcset)="(docs/assets/[^"]+)"|\]\((docs/assets/[^)]+)\)', text)
+        paths = [a or b for a, b in paths]
+        self.assertGreaterEqual(len(paths), 8)
+        for path in paths:
+            self.assertTrue((ROOT / path).is_file(), path)
+
+    def test_demo_gif_stays_small(self):
+        self.assertLess((ROOT / "docs" / "assets" / "demo.gif").stat().st_size, 8_000_000)
+
+    def test_pages_site_is_the_demo(self):
+        self.assertEqual((ROOT / "docs" / "index.html").read_bytes(), (ROOT / "docs" / "demo.html").read_bytes())
+
+
+class Page(unittest.TestCase):
+    def test_page_bundles_its_font_and_has_no_network(self):
+        _, html = build()
+        self.assertIn("font/woff2;base64,", html)
+        self.assertNotIn("__FONT_", html)
+        self.assertNotRegex(html, r"(?:src|href)=[\"']https?://|fetch\(|XMLHttpRequest")
 
 
 class Card(unittest.TestCase):

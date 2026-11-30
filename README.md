@@ -1,102 +1,35 @@
-<p align="center">
-  <img src="https://rivusglobal.github.io/agent-timeline/assets/banner.png" width="880" alt="78 hours of agent time, about 27 of them avoidable: a real week-long session timeline with a lane per phase.">
-</p>
+# agent-timeline
 
-<h1 align="center">agent-timeline</h1>
+Find the time your agent wasted.
 
-<p align="center">
-  <em>Your agent says it was "working" for 40 minutes. Where did the time go?</em>
-</p>
+[![A 25 second demo: the headline number, the timeline, a zoom on the worst offender, and the minutes left to fix.](docs/assets/demo.gif)](https://rivusglobal.github.io/agent-timeline/)
 
-<p align="center">
-  <strong>A time breakdown for your AI coding agent sessions.</strong><br>
-  Point it at a Claude Code, Codex or OpenCode session and it draws an interactive timeline<br>
-  of where the time went: coding, tests, polling, git, or just waiting on you.
-</p>
+[Live demo](https://rivusglobal.github.io/agent-timeline/) (hover, zoom, pin) · [MP4 of the animation](docs/assets/demo.mp4)
 
-<p align="center">
-  <img src="https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20OpenCode-111111?style=flat-square" alt="Works with Claude Code, Codex, OpenCode">
-  <img src="https://img.shields.io/badge/dependencies-none-111111?style=flat-square" alt="No dependencies">
-  <img src="https://img.shields.io/badge/license-MIT-111111?style=flat-square" alt="MIT license">
-</p>
+agent-timeline reads the log of a Claude Code, Codex CLI or OpenCode session and draws where the time went. Editing, tests, polling, git, subagents and the time the agent sat waiting for you each get a lane. You get one HTML file you can zoom and hover, plus a ranked list of what to change. It runs on your machine and sends nothing anywhere.
 
-<p align="center">
-  <a href="https://rivusglobal.github.io/agent-timeline/demo.html"><b>Live demo</b></a> &nbsp;·&nbsp;
-  <code>/plugin marketplace add rivusglobal/agent-timeline</code> &nbsp;·&nbsp;
-  <a href="https://github.com/rivusglobal/agent-timeline">⭐ Star if it saves you a wait</a>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.png">
+  <img src="docs/assets/hero-light.png" alt="The report for the sample session: 49.2 minutes could be saved out of 3.81 hours tracked, a lane per phase, a parallelism strip and one row per subagent with the critical path in lime.">
+</picture>
 
-<p align="center">
-  <a href="https://rivusglobal.github.io/agent-timeline/demo.html"><img src="https://rivusglobal.github.io/agent-timeline/assets/hero.png" width="880" alt="A session timeline: lanes per phase (implementing, local commands, waiting/polling, git/PR, human wait, async wait), a minimap, a pinned tooltip on a 20-minute human wait, and a list of what to change to deliver faster."></a>
-</p>
+## Try it
 
-<p align="center">
-  <strong>One command. One self-contained HTML file. Zoom, drag, hover, pin.</strong><br>
-  <a href="https://rivusglobal.github.io/agent-timeline/demo.html">Open the live demo</a> (a made-up session, nothing real in it).
-</p>
+You need Python 3.11 or newer. There is nothing to install.
 
----
-
-## Demo
-
-```console
-$ python agent_timeline.py --open
-agent-timeline: reading claude session ~/.claude/projects/.../3f2a91c0.jsonl
-/tmp/agent-timeline-x8k2.html          # opens in your browser
+```bash
+git clone https://github.com/rivusglobal/agent-timeline
+cd agent-timeline
+python3 skills/agent-timeline/agent_timeline.py examples/showcase/5a1c9e02.jsonl --open
 ```
 
-For a 41-minute session, the page tells you:
+That opens the sample session described below. To read your own newest session, run the same script from your project folder without the path:
 
-| Phase | Time | |
-|---|---|---|
-| human wait | 20 min | the agent asked "Want me to do the refunds client too?" and sat until you answered |
-| async wait | 14 min | idle on a background test run it could have checked sooner |
-| local commands | 2.4 min | the payments test run |
-| waiting/polling | 1.2 min | `sleep 55; gh pr checks` |
-| git/PR, reading, editing, thinking | ~3 min | everything else |
+```bash
+python3 /path/to/agent-timeline/skills/agent-timeline/agent_timeline.py --open
+```
 
-Then **"How to deliver faster"** lists what to change, biggest saving first, for example: *"Waiting for you is 50% of tracked time. Batch questions into one message and let the agent continue past low-risk decisions."*
-
-**[Try it live in your browser](https://rivusglobal.github.io/agent-timeline/demo.html)**: hover any block, click to pin, scroll to zoom. It is a made-up session, nothing real in it.
-
-A 40-minute session is rarely 40 minutes of work. Some of it is the model thinking, some of it is tests, some of it is the agent polling a job it could have been told about, and a lot of it is waiting for you to type. The transcript has every timestamp. Nobody reads a transcript.
-
-agent-timeline reads it for you and draws it.
-
-<p align="center">
-  <img src="https://rivusglobal.github.io/agent-timeline/assets/demo.gif" width="880" alt="Demo: hover a 1px block, a test run, a 20-minute human wait with the agent's last message and your reply, an async wait, then zoom into the first 75 seconds and hover the hairlines.">
-</p>
-
-## What you get
-
-- **A lane per phase.** Implementing, local commands, waiting/polling, git/PR, reading, delegation, thinking, context compaction, async wait, human wait. Faded = model time before a call.
-- **Hover anything.** Even a 1px block: hit-testing is by lane and time with a few pixels of tolerance, so hairline blocks and the gaps between them still answer. Click to pin.
-- **Context on the waits.** A "human wait" block shows what the agent had just said and the prompt that ended the wait, so you can tell *why* it sat for 20 minutes.
-- **Zoom, pan, minimap, phase filters,** and per-window stats for exactly what is on screen.
-- **"How to deliver faster."** Known patterns matched against your session, biggest saving first: serial lookups that could be one parallel message, sleep loops, subagents run back to back.
-- **Honest numbers.** A built-in "How these numbers are computed" section. Gaps over 30 minutes are drawn as idle, shortened on the axis, real on the tooltip.
-
-<p align="center">
-  <img src="https://rivusglobal.github.io/agent-timeline/assets/hover.png" width="880" alt="The same page with a human-wait block pinned: Agent said: the client now retries 5xx responses..., You then: Yes, same for the refunds client.">
-</p>
-
-### A real session: ~27 hours of savings found
-
-One week of a real Claude Code session on a trading codebase: 163 h of wall clock, 77.7 h tracked, 412 subagents. agent-timeline flags **~27 h (35%) that could be saved**, and the headline sits right above the timeline so it is the first thing you see. The biggest findings: subagents run one after another instead of in parallel, 78% of tracked time spent idle on background jobs, and slow git/PR calls. Estimates are rough and overlapping findings are counted once.
-
-<p align="center">
-  <img src="https://rivusglobal.github.io/agent-timeline/assets/real-session.png" width="880" alt="A real week-long session: the headline reads ~27.02 h could be saved of 77.73 h tracked (35%), above the KPI cards and the zoomable timeline with a lane per phase.">
-</p>
-
-## How it works
-
-1. **Read the log.** The transcript already has a timestamp on every message and tool result. Nothing is instrumented and nothing is sent anywhere.
-2. **Charge every second to one phase.** Model time before a call goes to that call's phase (a `pytest` run is *local commands*, `sleep` or a status poll is *waiting/polling*, `git`/`gh` is *git/PR*). Silence before your next prompt is *human wait*; silence before a hook or background result is *async wait*; a gap over 30 minutes is *idle*. Compaction is carved out as its own phase, so no second is counted twice.
-3. **Draw it.** One self-contained HTML file: lanes, minimap, filters, per-window stats, and a "How to deliver faster" list matched against the numbers. The method is spelled out at the bottom of every page.
-
-## Install
-
-**Claude Code**, as two separate prompts:
+In Claude Code you can install it as a plugin instead. Send these as two prompts:
 
 ```
 /plugin marketplace add rivusglobal/agent-timeline
@@ -105,56 +38,90 @@ One week of a real Claude Code session on a trading codebase: 163 h of wall cloc
 /plugin install agent-timeline@agent-timeline
 ```
 
-**Any other agent, or no agent:** it is plain Python 3.12, standard library only.
+Then ask for `/agent-timeline`. For Cursor, link the skill folder once and copy the command:
 
 ```bash
-git clone https://github.com/rivusglobal/agent-timeline
-python agent-timeline/skills/agent-timeline/agent_timeline.py --open
+ln -s "$PWD/skills/agent-timeline" ~/.cursor/skills/agent-timeline
+mkdir -p ~/.cursor/commands && cp .cursor/commands/agent-timeline.md ~/.cursor/commands/
 ```
 
-**Cursor:** the skill folder is a standard agent skill, so link it once and Cursor can run it, plus a `/agent-timeline` command:
+Cursor can run it, but it cannot be drawn: Cursor's own transcripts have no per-call timestamps.
+
+## The sample session
+
+`examples/showcase` is made up. A lead agent migrates a billing service and farms work out to nine subagents over 5.7 hours. agent-timeline estimates that 49 minutes of the 3.8 hours it can track could have been saved. The estimate counts overlapping findings once, so the items below do not add up to it.
+
+| Finding | Estimated saving |
+|---|---|
+| Nine subagents ran 4.6 hours in total; one of them reran the same SDK generation command five times | 41 min |
+| The lead sat idle on background work for 1.3 hours | 24 min |
+| Four subagents ran one after another that did not depend on each other | 24 min |
+| Tests and local commands, run in the foreground | 7 min |
+
+The critical path table shows who the lead was actually waiting on. The SDK subagent held it up for 16 minutes, more than anything else with a name.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/zoom-dark.png">
+  <img src="docs/assets/zoom-light.png" alt="Zoomed into the SDK subagent: five long runs of the same command, the lead's async wait underlined in lime where this subagent was the blocker.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/critical-path-dark.png">
+  <img src="docs/assets/critical-path-light.png" alt="The critical path table: each blocker, its type, how long the lead was blocked on it and its share of the async wait.">
+</picture>
+
+## What the page shows
+
+Each phase has a lane: implementing, local commands, waiting and polling, git and PR, reading, delegation, thinking, context compaction, async wait and human wait. Faded blocks are model time before a call. You can zoom, pan, filter phases and hover any block, even one pixel wide, and click to pin it.
+
+For sessions with subagents there is more. The critical path charges each stretch of async wait to the subagent or background job that finished last. A table lists every subagent's own phases. A strip shows how many agents ran at once and the dead time when none did. Request and token totals are given per subagent and per role.
+
+At the bottom, "How to deliver faster" lists the patterns it found, biggest saving first: lookups issued one at a time, sleep loops, subagents run in a chain. The method is written out at the bottom of every page, and gaps longer than 30 minutes are drawn as idle, shortened on the axis and real in the tooltip.
+
+## From the numbers to rules
+
+The `micromanage` skill reads the same numbers (`agent_timeline.py --json`) and proposes a few standing rules for your agent, each tied to a signal: default and carry on when the human wait is large, do not idle while a job runs, no sleep-and-poll loops, start independent subagents in one message, split the task on the critical path. It ends each turn with a check that something is still running or armed, offers the rules for your `CLAUDE.md` or `AGENTS.md` (it asks first), and measures again a few sessions later. See [skills/micromanage/SKILL.md](skills/micromanage/SKILL.md).
+
+## How it works
+
+The transcript already has a timestamp on every message and tool result, so nothing is instrumented. Each second goes to one phase. Model time before a call goes to that call's phase: a `pytest` run is local commands, `sleep` or a status poll is waiting, `git` and `gh` are git. Silence before your next prompt is human wait, silence before a hook or background result is async wait, and a gap over 30 minutes is idle. Compaction is carved out so no second is counted twice.
+
+## Options
 
 ```bash
-ln -s "$PWD/agent-timeline/skills/agent-timeline" ~/.cursor/skills/agent-timeline
-mkdir -p ~/.cursor/commands && cp agent-timeline/.cursor/commands/agent-timeline.md ~/.cursor/commands/
+python3 agent_timeline.py --open                  # newest session of this project
+python3 agent_timeline.py --agent claude|codex|opencode
+python3 agent_timeline.py --session <id-prefix>
+python3 agent_timeline.py path/to/session.jsonl --out timeline.html
+python3 agent_timeline.py --no-detail --open      # safe to share: phase names and durations only
+python3 agent_timeline.py --json                  # the numbers only, for the micromanage skill
+python3 agent_timeline.py --card card.svg         # 1200x630 share card, numbers only
 ```
 
-Inside this repo, `.cursor/rules/agent-timeline.mdc` already tells Cursor when to use it. Cursor reads *other* tools' sessions: its own transcripts carry no per-call timestamps, so they cannot be drawn.
-
-## Use
-
-```bash
-python agent_timeline.py --open                      # newest session on this machine
-python agent_timeline.py --agent claude|codex|opencode
-python agent_timeline.py --session <id-prefix>
-python agent_timeline.py path/to/session.jsonl --out timeline.html
-python agent_timeline.py --no-detail --open          # share-safe: phases and durations only
-python agent_timeline.py --card card.svg             # 1200x630 share card: wall clock and who you waited on (numbers only)
-```
-
-In Claude Code, `/agent-timeline` does the same and tells you the two or three things the numbers say.
-
-| Agent | Source | Timing |
+| Agent | Where the log is | Timing |
 |---|---|---|
 | Claude Code | `~/.claude/projects/*/*.jsonl` | per tool call |
-| Codex CLI | `~/.codex/sessions/**/rollout-*.jsonl` | per tool call (verified on hand-built fixtures) |
+| Codex CLI | `~/.codex/sessions/**/rollout-*.jsonl` | per tool call (checked on hand-built fixtures only) |
 | OpenCode | `~/.local/share/opencode/opencode.db` | per assistant message |
 
 ## Privacy
 
-Everything runs locally; the page is one file with no network calls. Each block carries a short label from the tool call itself (a Bash description or first command line, a file name, a search pattern), and wait blocks carry a 200-character snippet of the agent's last message and of your next prompt. All of it is redacted for common secret shapes, which is **best effort**. Before you share a page, run it with `--no-detail`: that drops every label, snippet and subagent description and leaves phase names and durations only.
+It reads your agent's own session logs (`~/.claude/projects`, `~/.codex/sessions`, `~/.local/share/opencode/opencode.db`, or the file you give it) and writes one HTML file. It makes no network calls and neither does the page. It never changes the logs.
 
-## FAQ
+The page holds timestamps, phase names, tool names, subagent ids, token counts and a short label for each block taken from the tool call: a Bash description or first command line, a file name, a search pattern, a subagent task. Labels are cut to 140 characters and redacted for common secret shapes. Redaction is pattern based, so an unusual secret can get through. The text of your prompts and of the agent's replies is never stored.
 
-**Does it change my session or send anything anywhere?**
-No. It reads the log and writes an HTML file.
+Before you share a page, run it with `--no-detail`. That drops every label and subagent description and leaves phase names, durations and counts. A page made without it is as sensitive as your terminal history. The default output file is created private (`0600`) in your temp directory, never over an existing file or through a symlink.
 
-**Why is a 3-hour gap drawn so short?**
-Gaps over 30 minutes are `idle (long gap)`, drawn 90 seconds wide so they do not swallow the axis. The tooltip shows the real time.
+To report a vulnerability or a secret the redaction missed, see [SECURITY.md](SECURITY.md).
 
-**Can it read Cursor or Aider sessions?**
-Not yet. Cursor's own transcripts carry no per-call timestamps (it can still *run* this, see Install). Aider isn't supported. Adding an agent is one function: see [CONTRIBUTING](.github/CONTRIBUTING.md).
+## Questions
+
+Does it change my session or send anything? No. It reads the log and writes an HTML file.
+
+Why is a three-hour gap drawn so short? Gaps over 30 minutes are idle and drawn 90 seconds wide so they do not swallow the axis. The tooltip shows the real time.
+
+Can it read Aider sessions? Not yet. Adding an agent takes one function; see [CONTRIBUTING](.github/CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE).
+MIT, see [LICENSE](LICENSE). The page embeds a subset of JetBrains Mono under the SIL Open Font License ([skills/agent-timeline/fonts/OFL.txt](skills/agent-timeline/fonts/OFL.txt)). Changes are in the [changelog](CHANGELOG.md).
